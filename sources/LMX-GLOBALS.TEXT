@@ -1,6 +1,10 @@
 unit LmxGlobals;
 
-{ LMX-GLOBALS.TEXT -- LISACom (was LISA XModem Util)  ***  1.7  ***      }
+{ LMX-GLOBALS.TEXT -- LISACom (was LISA XModem Util)  ***  1.7.2  ***    }
+{ 1.7.1 (12-Nov-2026): closeHang (2 bytes) - the Filer's close/suspend/  }
+{ shred/terminate asks the program to hang up an open line and clear the }
+{ pane.  DrawPane measures the window afresh: a window resized after     }
+{ opening drew against the old size, with rows (and the prompt) unseen.  }
 { 1.7 (13-Sep-2026): volFree (free blocks per listed volume, 36 bytes). }
 { 1.6b: listVol/curVol/volList shrunk to E_Name (32K globals limit).    }
 { 1.6 (13-Sep-2026): working volume (curVol) chosen with XModem > Use   }
@@ -82,7 +86,7 @@ const
 
    maxHeap = 8000;
 
-   lmxVersion = '1.7';         { shown in the title bar and the welcome }
+   lmxVersion = '1.7.2';         { shown in the title bar and the welcome }
 
    { The text pane. }
    paneLines = 64;            { lines the buffer remembers }
@@ -95,6 +99,7 @@ var
    theEvent  : EventRecord;
    myWindow  : WindowPtr;
    toldToDie : boolean;
+   closeHang : boolean;       { 1.7.1: Filer closed us - hang up, clear }
    initing   : boolean;
    myMenus   : array [1..lastMenu] of MenuInfo;
    curBaud   : longint;       { current line speed; 9600 at launch }
@@ -201,6 +206,7 @@ var fi   : FontInfo;
     inkM : integer;
 begin
    SetPort(myWindow);
+   ClipRect(myWindow^.portRect);  { 1.7.2: FolderSize left the clip at the stationery's size }
    paneFont := 0;
    paneMono := false;
    { First choice is PINNED: slot 8, the 8x12 fixed strike Tim picked  }
@@ -275,6 +281,11 @@ procedure DrawPane;
 var first, i, row, y : integer;
 begin
    SetPort(myWindow);
+   ClipRect(myWindow^.portRect);  { 1.7.2: FolderSize left the clip at the stationery's size }
+   paneRect := myWindow^.portRect;      { 1.7.1: measure the window as it is NOW - a window resized }
+   InsetRect(paneRect, 8, 6);           { after opening drew against the old size (rows out of sight) }
+   visLines := (paneRect.bottom - paneRect.top) div lineHt;
+   if visLines < 1 then visLines := 1;
    EraseRect(myWindow^.portRect);
    first := paneCnt - visLines + 1;
    if first < 1 then first := 1;
@@ -305,6 +316,7 @@ begin
       paneBuf[paneCnt][0] := chr(paneCols);
    if paneUp and (myWindow <> nil) then begin
       SetPort(myWindow);
+      ClipRect(myWindow^.portRect);  { 1.7.2: FolderSize left the clip at the stationery's size }
       PaneRowY(visRow, y);
       MoveTo(curX, y);
       DrawString(s);
@@ -362,6 +374,8 @@ begin
    { advance the view }
    if paneUp and (myWindow <> nil) then begin
       SetPort(myWindow);
+      ClipRect(myWindow^.portRect);  { 1.7.2: FolderSize left the clip at the stationery's size }
+      if visRow > visLines then visRow := visLines;   { 1.7.1: window shrunk since the last repaint }
       if visRow < visLines then
          visRow := visRow + 1
       else begin
@@ -414,7 +428,8 @@ begin
       fcClose, fcSuspend, fcShred :
          begin
             myWindow := nil;
-            paneUp := false;             { view gone; buffer kept }
+            paneUp := false;
+            closeHang := true;           { 1.7.1: the program hangs up and clears }
             TellFiler(err, docClosd, allOK, theEvent.who)
          end;
 
@@ -425,7 +440,10 @@ begin
          TellFiler(err, dfClosed, allOK, theEvent.who);
 
       fcTerminate :
-         toldToDie := true;
+         begin
+            toldToDie := true;
+            closeHang := true           { 1.7.1 }
+         end;
 
       otherwise
 

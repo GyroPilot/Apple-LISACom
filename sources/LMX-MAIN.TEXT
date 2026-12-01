@@ -1,6 +1,12 @@
 program LmxUtil;
 
-{ LMX-MAIN.TEXT -- LISACom (was LISA XModem Util)  ***  1.7  ***          }
+{ LMX-MAIN.TEXT -- LISACom (was LISA XModem Util)  ***  1.7.2  ***        }
+{ 1.7.1 (12-Nov-2026): (1) Hang Up reads only what the modem has already }
+{     sent (GetBNow) instead of waiting out a full GetB poll timeout -    }
+{     on the LisaFPGA that was a minute between ERROR and "line closed."  }
+{     on every second dial of a run.  (2) Put Away and the Filer's close  }
+{     hang up an open line and clear the pane: the modem is on hook and   }
+{     the next open starts blank.  Set Aside keeps both.                  }
 { 1.7 (13-Sep-2026): (1) Hang Up (and Dial's hang-up-first) now sends  }
 {     +++ / ATH to the modem with Hayes guard times before closing the  }
 {     port -- 1.2 only closed the port and the WiRSa stayed online.     }
@@ -378,6 +384,25 @@ begin
    WRITE_DATA(ecode, prefnum, ord4(@sbuf), 1, wrote, sequential, 0)
 end;
 
+function GetBNow (var bb : integer) : boolean;
+{ 1.7.1: one byte if the driver already holds one, else false at once - }
+{ no polling.  HangUp drains the modem's reply with this after its pause }
+{ (GetB spins POLLMAX times on an empty port: a minute on the LisaFPGA). }
+begin
+   GetBNow := false;
+   cparm.dccode := 19;
+   DEVICE_CONTROL(ecode, pnp, cparm);
+   if (ecode = 0) and (cparm.dcdata[9] > 0) then begin
+      READ_DATA(ecode, prefnum, ord4(@rbuf), 1, actual,
+                sequential, 0);
+      if (ecode = 0) and (actual = 1) then begin
+         bb := rbuf[0];
+         if bb < 0 then bb := bb + 256;
+         GetBNow := true
+      end
+   end
+end;
+
 function GetB (var bb : integer) : boolean;
 var spins : longint;
     got   : boolean;
@@ -550,7 +575,7 @@ begin
       SendB(13);
       Snooze(800);
       n := 0;                          { show what the modem said }
-      while GetB(b) and (n < 200) do begin
+      while GetBNow(b) and (n < 200) do begin   { 1.7.1: no wait }
          n := n + 1;
          if (b >= 32) and (b < 127) then begin
             tmp := ' ';
@@ -605,6 +630,7 @@ begin
    paneBuf[paneCnt] := concat(dotsLine, concat('  ', ns));
    if paneUp and (myWindow <> nil) then begin
       SetPort(myWindow);
+      ClipRect(myWindow^.portRect);  { 1.7.2: FolderSize left the clip at the stationery's size }
       band := paneRect;
       band.top := paneRect.top + (visRow - 1) * lineHt;
       band.bottom := band.top + lineHt;
@@ -1324,6 +1350,7 @@ begin
    hits := 0;
    for fid := 1 to 60 do begin
       SetPort(myWindow);
+      ClipRect(myWindow^.portRect);  { 1.7.2: FolderSize left the clip at the stationery's size }
       TextFont(fid);
       GetFontInfo(fi);
       w1 := StringWidth('i');
@@ -1351,6 +1378,7 @@ begin
       end
    end;
    SetPort(myWindow);
+   ClipRect(myWindow^.portRect);  { 1.7.2: FolderSize left the clip at the stationery's size }
    if paneMono then TextFont(paneFont) else TextFont(0);
    LmxWr('survey done: ');
    LmxNum(hits);
@@ -2194,6 +2222,7 @@ begin
    paneBuf[paneCnt][0] := chr(length(paneBuf[paneCnt]) - 1);
    if paneUp and (myWindow <> nil) then begin
       SetPort(myWindow);
+      ClipRect(myWindow^.portRect);  { 1.7.2: FolderSize left the clip at the stationery's size }
       band := paneRect;
       band.top := paneRect.top + (visRow - 1) * lineHt;
       band.bottom := band.top + lineHt;
@@ -2347,6 +2376,7 @@ begin
    { paint exactly once for everything this poll drained }
    if touch and paneUp and (myWindow <> nil) then begin
       SetPort(myWindow);
+      ClipRect(myWindow^.portRect);  { 1.7.2: FolderSize left the clip at the stationery's size }
       if nl > 0 then
          DrawPane
       else begin
@@ -2826,6 +2856,7 @@ begin
    inLine[0] := chr(length(inLine) - 1);
    paneBuf[paneCnt][0] := chr(length(paneBuf[paneCnt]) - 1);
    SetPort(myWindow);
+   ClipRect(myWindow^.portRect);  { 1.7.2: FolderSize left the clip at the stationery's size }
    band := paneRect;
    band.top := paneRect.top + (visRow - 1) * lineHt;
    band.bottom := band.top + lineHt;
@@ -2983,6 +3014,7 @@ begin
    TakeWindow(myWindow);
    FolderSize(myWindow, paneW, paneH, false);
    SetPort(myWindow);
+   ClipRect(myWindow^.portRect);  { 1.7.2: FolderSize left the clip at the stationery's size }
    ValidRect(myWindow^.portRect);
 
    LmxPane;
@@ -3018,6 +3050,13 @@ procedure DoFilerEvent;
 var wantsOpen : boolean;
 begin
    HandleFilerOp(wantsOpen);
+   if closeHang then begin             { 1.7.1: closed, shredded or told }
+      closeHang := false;              { to die: on hook, pane cleared   }
+      if lineOpen then
+         HangUp;
+      uiState := stIdle;
+      LmxClear
+   end;
    if wantsOpen then
       InitNewDoc(theEvent.who)
 end;
@@ -3047,6 +3086,10 @@ begin
                DoFilingCmd(cmdClose);
             miPutAway :
                begin
+                  if lineOpen then     { 1.7.1: on hook, pane cleared }
+                     HangUp;
+                  uiState := stIdle;
+                  LmxClear;
                   TellFiler(err, docClosd, docPutBack, myWindow);
                   myWindow := nil;
                   paneUp := false
@@ -3282,6 +3325,7 @@ begin
    end;
 
    toldToDie := false;
+   closeHang := false;             { 1.7.1 }
    myWindow  := nil;
    paneUp    := false;
    paneCnt   := 0;

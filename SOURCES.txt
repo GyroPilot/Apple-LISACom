@@ -1,4 +1,4 @@
-LISACom public 1.7 -- Lisa Pascal sources (as released, 13 September 2026)
+LISACom public 1.7.2 -- Lisa Pascal sources (as released, 1 December 2026; 1.7 was 13 September 2026)
 
 sources/LMX-MAIN.TEXT      the program (terminal, dial, hang-up, XMODEM/YMODEM
                            engines, working volume, bookmarks)
@@ -15,12 +15,14 @@ sources/fmt_text.py        REQUIRED for building: converts each source to the
                            Workshop paged .TEXT format (1024-byte header page,
                            no line straddling a 1024 boundary, bare CR line
                            endings).  Raw text files will not compile.
-sources/LMXMAIN17.TEXT     the three sources already formatted, ready to send
-sources/LMXGLOBALS17.TEXT  to the Lisa (116,736 / 16,384 / 4,096 bytes)
-sources/LMXALERTS17.TEXT
+sources/LMXMAIN172.TEXT    the three sources already formatted, ready to send
+sources/LMXGLOBALS172.TEXT to the Lisa (119,808 / 18,432 / 4,096 bytes)
+sources/LMXALERTS172.TEXT
 sources/fix_dc42.py        recomputes a DiskCopy 4.2 image's header checksums (some
                            imaging tools leave them zero)
-LISACOM_1_7.dc42           the distribution floppy (MD5 918b46ae67befd0cea9f0a93c8fb6d5d)
+LISACOM_1_7_2.dc42         the 1.7.2 distribution floppy (MD5 a6ec1d81463c472f774db51d7e4b81a7)
+LISACOM_1_7_2_ATKINSONPOINT_1_1.dc42  combined 1.7.2 floppy with Atkinsonpoint 1.1 + 9 slides (MD5 54e96ea73c1085043977ca45e803d105)
+LISACOM_1_7.dc42           the 1.7 distribution floppy (MD5 918b46ae67befd0cea9f0a93c8fb6d5d)
 LISACOM_1_7_ATKINSONPOINT_1_1.dc42  combined floppy with Atkinsonpoint 1.1 + 9 slides (MD5 5e690df510db43a54ca55a09ec603a27)
 BBSLIST.TEXT               starter bookmark file, eleven boards, LISA BBS first
                            (CR line endings; save beside the tool)

@@ -1,4 +1,4 @@
-# LISACom 1.7
+# LISACom 1.7.2
 
 A serial communications tool for the Apple Lisa Office System. LISACom is a
 native LOS desktop tool: it opens as a window on the Office System desktop,
@@ -297,7 +297,14 @@ corrupted copies whenever the Filer serialized the tool to a floppy.
 
 ## Distributing on floppy
 
-`LISACOM_1_7.dc42` in this repository is the 1.7 distribution floppy:
+`LISACOM_1_7_2.dc42` is the 1.7.2 distribution floppy: LISACom 1.7.2 and the starter
+BBSLIST.TEXT (MD5 a6ec1d81463c472f774db51d7e4b81a7). `LISACOM_1_7_2_ATKINSONPOINT_1_1.dc42` is
+the combined floppy with Atkinsonpoint 1.1 and the nine starter slides (MD5
+54e96ea73c1085043977ca45e803d105). Both still show the volume name "LISACom v1.7" on the
+desktop; the tool on them is 1.7.2. 1.7.2 draws to the bottom of its window (1.7 left the last
+lines of the pane blank) and includes the 1.7.1 hang-up fixes; see CHANGELOG.md.
+
+The 1.7 floppies stay available: `LISACOM_1_7.dc42` in this repository is the 1.7 distribution floppy:
 LISACom 1.7 and the starter BBSLIST.TEXT, written on a Lisa 2/10 (MD5
 918b46ae67befd0cea9f0a93c8fb6d5d). `LISACOM_1_7_ATKINSONPOINT_1_1.dc42`
 is the combined floppy: LISACom 1.7, Atkinsonpoint 1.1 (LISA Slide Show)

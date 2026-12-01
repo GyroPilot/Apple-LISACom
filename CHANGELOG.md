@@ -1,5 +1,27 @@
 # LISACom changelog
 
+## 1.7.2 -- 1 December 2026
+Verified on a Lisa 2/10 (Office System 3, WiRSa WiFi modem at 19200, The
+Apple Lisa BBS and Level 29) and in LisaEm.  Includes 1.7.1 (12 November
+2026, which went only onto conference disks).
+
+**Nothing cut off at the bottom of the window (1.7.2)** -- the window is
+sized to fill the screen when it opens, but the tool kept drawing only
+inside the smaller area it was first given, so the last lines of the pane
+(the end of the bookmark list, a modem's answer after ATDT, the bottom of a
+BBS screen) were not drawn.  LISACom now draws to the bottom of its window.
+
+**No minute-long wait after a hang-up (1.7.1)** -- Hang Up, and Dial's
+hang-up-before-redial, now read only what the modem has already sent after
+ATH instead of waiting out a full poll timeout.  On the LisaFPGA that
+timeout was about a minute between the modem's reply and "line closed." on
+every second dial of a run.
+
+**Put Away hangs up and clears the screen (1.7.1)** -- Save & Put Away, and
+the Filer's close, shred and terminate, hang up an open line (the WiRSa went
+back to the board as keystrokes otherwise) and clear the pane, so the next
+open starts blank.  Set Aside still keeps the line and the text.
+
 ## 1.7 -- 13 September 2026
 Verified on a Lisa 2/10 (Office System 3.1, WiRSa WiFi modem, The Apple Lisa
 BBS) and a LisaFPGA.  Everything since 1.1 is in this release.
